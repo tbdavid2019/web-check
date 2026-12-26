@@ -1,4 +1,4 @@
-import { type InputHTMLAttributes } from 'react';
+import { type InputHTMLAttributes, useRef } from 'react';
 import styled from '@emotion/styled';
 import colors from 'client/styles/colors';
 import { type InputSize, applySize } from 'client/styles/dimensions';
@@ -63,6 +63,8 @@ const Input = (inputProps: Props): JSX.Element => {
     handleChange,
     handleKeyDown,
   } = inputProps;
+  const composingRef = useRef(false);
+  const lastCompositionEndRef = useRef(0);
 
   return (
     <InputContainer orientation={orientation}>
@@ -79,7 +81,29 @@ const Input = (inputProps: Props): JSX.Element => {
         disabled={disabled}
         onChange={handleChange}
         inputSize={size}
-        onKeyDown={handleKeyDown || (() => {})}
+        onCompositionStart={() => {
+          composingRef.current = true;
+        }}
+        onCompositionEnd={() => {
+          composingRef.current = false;
+          lastCompositionEndRef.current = Date.now();
+        }}
+        onBlur={() => {
+          composingRef.current = false;
+        }}
+        onKeyDown={(event) => {
+          if (
+            event.key === 'Enter' &&
+            (event.nativeEvent.isComposing ||
+              composingRef.current ||
+              event.keyCode === 229 ||
+              Date.now() - lastCompositionEndRef.current < 120)
+          ) {
+            event.preventDefault();
+            return;
+          }
+          handleKeyDown?.(event);
+        }}
       />
     </InputContainer>
   );
